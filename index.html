@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#172b46">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="EliteRide">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>EliteRide Business Tracker</title>
+<style>
+:root{--navy:#172b46;--blue:#25425d;--bg:#f3f6fa;--ink:#172334;--muted:#66758a;--green:#16834a;--red:#c43d45;--line:#e1e7ef}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;padding-bottom:env(safe-area-inset-bottom)}
+header{background:var(--navy);color:white;padding:calc(18px + env(safe-area-inset-top)) 18px 20px}
+.brand{display:flex;align-items:center;gap:12px}.logo{width:46px;height:46px;border-radius:13px;background:#fff;color:var(--navy);display:grid;place-items:center;font-size:25px}
+h1{font-size:20px;letter-spacing:1.5px;margin:0}header small{color:#c9d5e3}
+main{max-width:760px;margin:auto;padding:15px}
+.cards{display:grid;grid-template-columns:1fr 1fr;gap:10px}.card,.panel{background:white;border:1px solid var(--line);border-radius:16px;padding:15px;box-shadow:0 2px 8px #172b4608}
+.card.net{grid-column:1/-1;background:var(--blue);color:white}.muted{color:var(--muted);font-size:12px}.net .muted{color:#d5dfeb}
+.amount{font-size:24px;font-weight:750;margin-top:5px;font-variant-numeric:tabular-nums}.net .amount{font-size:29px}
+.tabs{display:flex;gap:8px;margin:16px 0}.tabs button{flex:1}
+button,.filebtn{border:0;border-radius:11px;padding:12px 14px;font-weight:650;font-size:14px;background:var(--navy);color:white;cursor:pointer}
+button.secondary,.filebtn{background:#e9eef5;color:var(--navy)}button.danger{background:#fff0f0;color:var(--red)}
+button:disabled{opacity:.45}
+h2{font-size:17px;margin:0 0 12px}.panel{margin:13px 0}
+form{display:grid;grid-template-columns:1fr 1fr;gap:11px}label{font-size:12px;color:var(--muted);display:block;margin-bottom:5px}
+input,select,textarea{width:100%;border:1px solid #d8e0ea;border-radius:10px;padding:12px;font:inherit;background:white;color:var(--ink);min-width:0}
+textarea{grid-column:1/-1;min-height:65px} .wide{grid-column:1/-1}
+.toggle{display:flex;gap:8px}.toggle button{flex:1}.toggle .active{background:var(--green)}
+.filters{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}.filters select{flex:1;min-width:130px}
+.entry{display:flex;gap:10px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)}.entry:last-child{border:0}
+.dot{width:38px;height:38px;border-radius:11px;background:#edf2f7;display:grid;place-items:center}
+.entry-info{flex:1;min-width:0}.entry-info strong{display:block}.entry-info small{color:var(--muted)}
+.entry-value{text-align:right;font-weight:700;white-space:nowrap}.positive{color:var(--green)}.negative{color:var(--red)}
+.entry-actions{display:flex;gap:5px}.entry-actions button{padding:7px 9px}
+.empty{text-align:center;color:var(--muted);padding:25px 8px}
+.actions{display:flex;flex-wrap:wrap;gap:8px}.actions button,.actions label{flex:1;text-align:center;min-width:125px}
+footer{text-align:center;color:var(--muted);font-size:11px;padding:20px}
+#receiptPreview{max-width:100%;max-height:130px;display:none;border-radius:8px}
+@media(max-width:420px){form{grid-template-columns:1fr}.wide,textarea{grid-column:auto}.amount{font-size:21px}}
+</style>
+</head>
+<body>
+<header><div class="brand"><div class="logo">🚘</div><div><h1>ELITERIDE</h1><small>TRANSPORT LLC · BUSINESS TRACKER</small></div></div></header>
+<main>
+<section class="panel" id="cloudPanel">
+ <h2>☁️ Cloud sync</h2>
+ <p class="muted">Connect a free Supabase project once, then sign in with the same account on your iPad and iPhone. Your transactions sync when online; entries remain available offline.</p>
+ <div id="cloudSetup">
+  <div style="margin:9px 0"><label for="projectUrl">Supabase Project URL</label><input id="projectUrl" type="url" placeholder="https://your-project.supabase.co" autocomplete="url"></div>
+  <div style="margin:9px 0"><label for="anonKey">Supabase publishable / anon key</label><textarea id="anonKey" rows="2" placeholder="Paste your Supabase publishable (anon) key"></textarea></div>
+  <button type="button" id="connectBtn">Connect cloud project</button>
+ </div>
+ <div id="cloudAuth" hidden>
+  <div style="margin:9px 0"><label for="cloudEmail">Email</label><input id="cloudEmail" type="email" autocomplete="email" placeholder="you@example.com"></div>
+  <div style="margin:9px 0"><label for="cloudPassword">Password</label><input id="cloudPassword" type="password" autocomplete="current-password" placeholder="Create or enter password"></div>
+  <div class="actions"><button type="button" id="signupBtn">Create account</button><button type="button" class="secondary" id="loginBtn">Sign in</button></div>
+  <div class="actions" style="margin-top:8px"><button type="button" class="secondary" id="syncBtn">Sync now</button><button type="button" class="danger" id="logoutBtn">Sign out</button></div>
+ </div>
+ <p class="muted" id="cloudStatus" aria-live="polite" style="margin-bottom:0">Cloud not connected. Set up a project to enable sync.</p>
+</section>
+<section class="cards">
+ <div class="card"><div class="muted">TOTAL INCOME</div><div class="amount positive" id="incomeTotal">$0.00</div></div>
+ <div class="card"><div class="muted">TOTAL EXPENSES</div><div class="amount negative" id="expenseTotal">$0.00</div></div>
+ <div class="card net"><div class="muted">NET BUSINESS CASH FLOW</div><div class="amount" id="netTotal">$0.00</div><div class="muted" id="periodLabel">All recorded transactions</div></div>
+</section>
+<div class="tabs"><button id="incomeTab" class="active" type="button">＋ Add income</button><button id="expenseTab" class="secondary" type="button">－ Add expense</button></div>
+<section class="panel">
+ <h2 id="formTitle">Record income</h2>
+ <form id="entryForm">
+  <div><label for="amount">Amount ($) *</label><input id="amount" type="number" min="0.01" step="0.01" placeholder="0.00" required inputmode="decimal"></div>
+  <div><label for="date">Date *</label><input id="date" type="date" required></div>
+  <div class="wide"><label for="category">Category *</label><select id="category"></select></div>
+  <div><label for="method">Payment method</label><select id="method"><option>Business debit card</option><option>Personal debit card</option><option>Credit card</option><option>Cash</option><option>Bank transfer</option><option>Zelle</option><option>Other</option></select></div>
+  <div><label for="miles">Business miles (optional)</label><input id="miles" type="number" min="0" step="0.1" placeholder="0"></div>
+  <div class="wide"><label for="notes">Notes / customer / trip details</label><textarea id="notes" placeholder="Add useful details..."></textarea></div>
+  <div class="wide"><label for="receipt">Receipt photo (optional)</label><input id="receipt" type="file" accept="image/*" capture="environment"><img id="receiptPreview" alt="Receipt preview"></div>
+  <div class="wide"><button id="saveBtn" type="submit">Save income</button></div>
+ </form>
+</section>
+<section class="panel">
+ <h2>Transaction history</h2>
+ <div class="filters"><select id="period"><option value="all">All dates</option><option value="month">This month</option><option value="year">This year</option></select><select id="typeFilter"><option value="all">Income & expenses</option><option value="income">Income only</option><option value="expense">Expenses only</option></select></div>
+ <div id="entries"><div class="empty">No transactions yet. Add your first income or expense above.</div></div>
+</section>
+<section class="panel">
+ <h2>Backup & reports</h2>
+ <p class="muted">Your records are stored on this device. Export a backup regularly and keep a copy somewhere safe.</p>
+ <div class="actions">
+  <button type="button" id="csvBtn">Export CSV</button>
+  <button type="button" id="backupBtn" class="secondary">Backup data</button>
+  <label class="filebtn">Restore backup<input id="restoreFile" type="file" accept="application/json" hidden></label>
+ </div>
+ <p class="muted" id="storageStatus" style="margin-bottom:0">Local device storage</p>
+</section>
+<footer>EliteRide Transport LLC · Keep receipts and source documents for your tax records.</footer>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+const $=id=>document.getElementById(id);
+const incomeCats=["Uber","Lyft","Blacklane","Private Job","Airport Transfer","Cruise Port Transfer","Hourly Chauffeur","Other Income"];
+const expenseCats=["Fuel / Gas","Vehicle payment","Commercial insurance","Maintenance & repairs","Car wash","Tolls & parking","Phone","Advertising / marketing","Vehicle registration","Supplies","Licenses & permits","Other expense"];
+let kind="income", editingId=null, receiptData=null, records=[];
+const money=n=>new Intl.NumberFormat("en-US",{style:"currency",currency:"USD"}).format(n||0);
+const today=()=>new Date().toISOString().slice(0,10);
+$("date").value=today();
+function setKind(k){kind=k;$("incomeTab").classList.toggle("active",k==="income");$("expenseTab").classList.toggle("active",k==="expense");$("incomeTab").classList.toggle("secondary",k!=="income");$("expenseTab").classList.toggle("secondary",k!=="expense");$("formTitle").textContent="Record "+k;$("saveBtn").textContent="Save "+k;$("category").innerHTML=(k==="income"?incomeCats:expenseCats).map(x=>`<option>${x}</option>`).join("");editingId=null;}
+$("incomeTab").onclick=()=>setKind("income");$("expenseTab").onclick=()=>setKind("expense");
+function load(){try{records=JSON.parse(localStorage.getItem("eliteride_records")||"[]")}catch(e){records=[]}render()}
+function persist(){try{localStorage.setItem("eliteride_records",JSON.stringify(records));$("storageStatus").textContent="Saved on this device · "+records.length+" transactions";queueCloudSync()}catch(e){alert("Storage is full. Export a backup and remove some receipt photos.");}}
+function visible(){let list=records.slice();let p=$("period").value, now=new Date();if(p==="month")list=list.filter(x=>x.date.slice(0,7)===today().slice(0,7));if(p==="year")list=list.filter(x=>x.date.slice(0,4)===today().slice(0,4));let t=$("typeFilter").value;if(t!=="all")list=list.filter(x=>x.kind===t);return list.sort((a,b)=>b.date.localeCompare(a.date)||b.id-a.id)}
+function render(){let list=visible(),inc=list.filter(x=>x.kind==="income").reduce((s,x)=>s+x.amount,0),exp=list.filter(x=>x.kind==="expense").reduce((s,x)=>s+x.amount,0);$("incomeTotal").textContent=money(inc);$("expenseTotal").textContent=money(exp);$("netTotal").textContent=money(inc-exp);$("periodLabel").textContent=$("period").selectedOptions[0].textContent+" · "+list.length+" transactions";
+$("entries").innerHTML=list.length?list.map(x=>`<div class="entry"><div class="dot">${x.kind==="income"?"↗":"↘"}</div><div class="entry-info"><strong>${esc(x.category)}</strong><small>${esc(x.date)} · ${esc(x.method||"")} ${x.miles?`· ${x.miles} mi`:""}</small>${x.notes?`<small>${esc(x.notes)}</small>`:""}${x.receipt?'<small>📷 Receipt attached</small>':""}</div><div class="entry-value ${x.kind==="income"?"positive":"negative"}">${x.kind==="income"?"+":"−"}${money(x.amount)}</div><div class="entry-actions"><button class="secondary" onclick="editRecord(${x.id})" aria-label="Edit">✎</button><button class="danger" onclick="deleteRecord(${x.id})" aria-label="Delete">×</button></div></div>`).join(""):'<div class="empty">No transactions match this filter.</div>'}
+function esc(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+$("receipt").addEventListener("change",e=>{let f=e.target.files[0];if(!f){receiptData=null;$("receiptPreview").style.display="none";return}let r=new FileReader();r.onload=()=>{receiptData=r.result;$("receiptPreview").src=receiptData;$("receiptPreview").style.display="block"};r.readAsDataURL(f)});
+$("entryForm").onsubmit=e=>{e.preventDefault();let amount=Number($("amount").value);if(!(amount>0))return;let old=records.find(x=>x.id===editingId);let item={id:editingId||Date.now(),kind,amount,date:$("date").value,category:$("category").value,method:$("method").value,miles:Number($("miles").value)||0,notes:$("notes").value.trim(),receipt:receiptData||old?.receipt||null};if(editingId)records=records.map(x=>x.id===editingId?item:x);else records.push(item);persist();render();e.target.reset();$("date").value=today();$("receiptPreview").style.display="none";receiptData=null;editingId=null;setKind(kind);};
+window.editRecord=id=>{let x=records.find(r=>r.id===id);if(!x)return;setKind(x.kind);editingId=id;$("amount").value=x.amount;$("date").value=x.date;$("category").innerHTML=(x.kind==="income"?incomeCats:expenseCats).map(c=>`<option>${c}</option>`).join("");$("category").value=x.category;$("method").value=x.method;$("miles").value=x.miles||"";$("notes").value=x.notes||"";receiptData=x.receipt||null;if(receiptData){$("receiptPreview").src=receiptData;$("receiptPreview").style.display="block"}$("saveBtn").textContent="Update "+kind;window.scrollTo({top:0,behavior:"smooth"})};
+window.deleteRecord=id=>{if(confirm("Delete this transaction?")){records=records.filter(x=>x.id!==id);persist();render()}};
+$("period").onchange=render;$("typeFilter").onchange=render;
+function download(name,content,type){let a=document.createElement("a"),url=URL.createObjectURL(new Blob([content],{type}));a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}
+$("csvBtn").onclick=()=>{let rows=[["Type","Amount","Category","Date","Payment method","Business miles","Notes","Receipt attached"],...visible().map(x=>[x.kind,x.amount,x.category,x.date,x.method,x.miles,x.notes,x.receipt?"Yes":"No"])];let csv=rows.map(r=>r.map(v=>'"'+String(v??"").replace(/"/g,'""')+'"').join(",")).join("\r\n");download("EliteRide-transactions-"+today()+".csv",csv,"text/csv")};
+$("backupBtn").onclick=()=>download("EliteRide-backup-"+today()+".json",JSON.stringify({app:"EliteRide Business Tracker",version:1,exported:new Date().toISOString(),records},null,2),"application/json");
+$("restoreFile").onchange=e=>{let f=e.target.files[0];if(!f)return;let r=new FileReader();r.onload=()=>{try{let data=JSON.parse(r.result);if(!Array.isArray(data.records))throw Error();if(confirm("Restore backup? This replaces the transactions currently on this device.")){records=data.records;persist();render();alert("Backup restored.")}}catch(err){alert("That backup file could not be read.")}};r.readAsText(f);e.target.value=""};
+if("serviceWorker" in navigator && location.protocol.startsWith("http"))window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(()=>{}));
+
+// Cloud sync: each signed-in user owns one private JSON record set protected by Supabase RLS.
+let cloudClient=null, cloudUser=null, cloudTimer=null, realtimeChannel=null, applyingCloud=false;
+const cloudStatus=(msg)=>{$("cloudStatus").textContent=msg};
+function queueCloudSync(){if(!cloudClient||!cloudUser||applyingCloud)return;clearTimeout(cloudTimer);cloudStatus("Changes saved on this device · syncing shortly…");cloudTimer=setTimeout(()=>pushCloud().catch(e=>cloudStatus("Cloud sync paused: "+e.message+". Your device copy is safe.")),900)}
+async function pushCloud(){if(!cloudClient||!cloudUser||!navigator.onLine){cloudStatus("Offline · changes saved on this device and will sync when online.");return}const {error}=await cloudClient.from("eliteride_user_data").upsert({user_id:cloudUser.id,records:records,updated_at:new Date().toISOString()},{onConflict:"user_id"});if(error)throw error;cloudStatus("☁️ Synced · "+new Date().toLocaleTimeString())}
+async function pullCloud(){if(!cloudClient||!cloudUser)return;const {data,error}=await cloudClient.from("eliteride_user_data").select("records").eq("user_id",cloudUser.id).maybeSingle();if(error)throw error;if(data&&Array.isArray(data.records)){applyingCloud=true;records=data.records;localStorage.setItem("eliteride_records",JSON.stringify(records));render();applyingCloud=false;cloudStatus("☁️ Cloud data loaded · "+records.length+" transactions")}else{await pushCloud()}}
+function updateCloudUI(){const signed=!!cloudUser;$('cloudSetup').hidden=!!cloudClient;$('cloudAuth').hidden=!cloudClient;if(signed){$('cloudEmail').value=cloudUser.email||"";cloudStatus("Signed in as "+cloudUser.email+" · cloud sync enabled")}else if(cloudClient)cloudStatus("Cloud project connected · sign in or create your account.")}
+function connectProject(){const url=$('projectUrl').value.trim(),key=$('anonKey').value.trim();if(!/^https:\/\/[a-z0-9-]+\.supabase\.co$/i.test(url)||!key){alert("Enter a valid Supabase project URL and publishable/anon key.");return}localStorage.setItem("eliteride_supabase_url",url);localStorage.setItem("eliteride_supabase_key",key);initCloud(url,key)}
+function initCloud(url,key){if(!window.supabase){cloudStatus("Could not load the cloud library. Check your internet connection and reload.");return}cloudClient=window.supabase.createClient(url,key);updateCloudUI();cloudClient.auth.getSession().then(async({data,error})=>{if(error)throw error;if(data.session){cloudUser=data.session.user;updateCloudUI();await pullCloud();subscribeCloud()}}).catch(e=>cloudStatus("Cloud connection issue: "+e.message))}
+async function authAction(action){if(!cloudClient){cloudStatus("Connect your cloud project first.");return}const email=$('cloudEmail').value.trim(),password=$('cloudPassword').value;if(!email||password.length<8){alert("Enter your email and a password with at least 8 characters.");return}let result=action==="signup"?await cloudClient.auth.signUp({email,password}):await cloudClient.auth.signInWithPassword({email,password});if(result.error){cloudStatus(result.error.message);return}cloudUser=result.data.user;if(!result.data.session&&action==="signup"){cloudStatus("Check your email to confirm your account, then sign in.");return}updateCloudUI();await pullCloud();subscribeCloud()}
+function subscribeCloud(){if(realtimeChannel)cloudClient.removeChannel(realtimeChannel);realtimeChannel=cloudClient.channel("eliteride-sync-"+cloudUser.id).on("postgres_changes",{event:"UPDATE",schema:"public",table:"eliteride_user_data",filter:"user_id=eq."+cloudUser.id},payload=>{if(!applyingCloud&&payload.new&&Array.isArray(payload.new.records)){applyingCloud=true;records=payload.new.records;localStorage.setItem("eliteride_records",JSON.stringify(records));render();applyingCloud=false;cloudStatus("☁️ Updated from another device · "+new Date().toLocaleTimeString())}}).subscribe()}
+$('connectBtn').onclick=connectProject;$('signupBtn').onclick=()=>authAction("signup").catch(e=>cloudStatus(e.message));$('loginBtn').onclick=()=>authAction("login").catch(e=>cloudStatus(e.message));$('syncBtn').onclick=()=>pushCloud().catch(e=>cloudStatus("Sync failed: "+e.message));$('logoutBtn').onclick=async()=>{await cloudClient.auth.signOut();cloudUser=null;if(realtimeChannel)cloudClient.removeChannel(realtimeChannel);updateCloudUI();cloudStatus("Signed out · local records remain on this device")};window.addEventListener("online",()=>{if(cloudUser)pushCloud().catch(e=>cloudStatus("Sync retry failed: "+e.message))});
+load();setKind("income");
+const savedUrl=localStorage.getItem("eliteride_supabase_url"),savedKey=localStorage.getItem("eliteride_supabase_key");if(savedUrl&&savedKey)initCloud(savedUrl,savedKey);
+
+</script>
+</body></html>
